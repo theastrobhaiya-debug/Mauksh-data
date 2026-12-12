@@ -27,7 +27,7 @@ BUFFER_TOKEN = os.environ["MAUKSH_CAREER_BUFFER_TOKEN"]
 
 OPENAI_MODEL = os.getenv(
     "OPENAI_MODEL",
-    "gpt-5-mini"
+    "gpt-6.1-terra"
 )
 
 BUFFER_URL = "https://api.buffer.com"
