@@ -38,7 +38,7 @@ jobs:
           GH_HISTORY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_REF_NAME: ${{ github.ref_name }}
-          OPENAI_MODEL: gpt-5-mini
+          OPENAI_MODEL: gpt-6.1-terra
           PREVIEW_ONLY: "false"
 
         run: |
