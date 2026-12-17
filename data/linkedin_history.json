@@ -1,95 +1,5 @@
 [
   {
-    "date": "17 November 2026",
-    "post_id": "6afba0a5df36f4d8255a2aaa",
-    "post": "Mauksh Daily Career Horoscope\n17 November 2026\n\n♈ Aries: A client may return final deliverables with strict acceptance tests, asking you to run extra QA and produce evidence before releasing the remaining invoice.\n\n♉ Taurus: Procurement might reopen a vendor onboarding audit, requiring you to lead acceptance tests, rewrite SLAs and secure cross‑team sign‑offs before milestone payments proceed.\n\n♊ Gemini: A network contact could request a compact pilot or two‑slide demo; expect exposure instead of full fees and insist on milestone payments or escrow.\n\n♋ Cancer: After a leadership reshuffle you might be asked to act as interim regional lead, reconcile budgets and await audited approvals before reimbursements or promotion decisions.\n\n♌ Leo: Communications may ask you to produce a short training module or public explainer, with legal edits that could delay publication and any honorarium.\n\n♍ Virgo: Finance might request a revised rate card and itemised cost justification, asking for receipts and line‑items before approving invoices or releasing funds.\n\n♎ Libra: You could be nominated as spokesperson or committee chair, then face repeated legal redlines and credit limits that delay public release and any honorarium.\n\n♏ Scorpio: Senior leadership may assign you a confidential project closeout under NDA, requiring discreet negotiations and milestone‑tied payments rather than immediate public credit.\n\n♐ Sagittarius: A professional network might invite you to draft a feasibility note or pilot plan; funds could be escrowed and contingent on institutional acceptance criteria.\n\n♑ Capricorn: Executives may ask you to lead a compliance alignment or audit‑grade playbook, requiring audit‑ready documentation and delaying bonuses until KPIs are verified.\n\n♒ Aquarius: You might be named liaison for a filing or external licensing brief, needing precise documentation, legal coordination and staged consultancy fees upon clearance.\n\n♓ Pisces: A collaborator may resend a revised revenue‑share draft requesting reconciled receipts and clear milestones, prompting negotiations for staged invoicing before funds release.",
-    "transits": [
-      {
-        "planet": "Sun",
-        "sign": "Scorpio",
-        "degree": 0.6836,
-        "longitude": 210.683607,
-        "daily_speed": 1.007912,
-        "motion": "direct",
-        "confidence": "ephemeris_calculated"
-      },
-      {
-        "planet": "Moon",
-        "sign": "Capricorn",
-        "degree": 28.2233,
-        "longitude": 298.223255,
-        "daily_speed": 12.128679,
-        "motion": "direct",
-        "confidence": "ephemeris_calculated"
-      },
-      {
-        "planet": "Mars",
-        "sign": "Leo",
-        "degree": 2.0995,
-        "longitude": 122.099507,
-        "daily_speed": 0.441058,
-        "motion": "direct",
-        "confidence": "ephemeris_calculated"
-      },
-      {
-        "planet": "Mercury",
-        "sign": "Libra",
-        "degree": 11.919,
-        "longitude": 191.919041,
-        "daily_speed": 0.591642,
-        "motion": "direct",
-        "confidence": "ephemeris_calculated"
-      },
-      {
-        "planet": "Jupiter",
-        "sign": "Leo",
-        "degree": 1.7356,
-        "longitude": 121.73563,
-        "daily_speed": 0.079555,
-        "motion": "direct",
-        "confidence": "ephemeris_calculated"
-      },
-      {
-        "planet": "Venus",
-        "sign": "Virgo",
-        "degree": 28.8378,
-        "longitude": 178.837807,
-        "daily_speed": 0.12732,
-        "motion": "direct",
-        "confidence": "ephemeris_calculated"
-      },
-      {
-        "planet": "Saturn",
-        "sign": "Pisces",
-        "degree": 14.1954,
-        "longitude": 344.19538,
-        "daily_speed": -0.041036,
-        "motion": "retrograde",
-        "confidence": "ephemeris_calculated"
-      },
-      {
-        "planet": "Rahu",
-        "sign": "Aquarius",
-        "degree": 0.9771,
-        "longitude": 300.97712,
-        "daily_speed": -0.052992,
-        "motion": "retrograde",
-        "confidence": "ephemeris_calculated",
-        "node_type": "mean"
-      },
-      {
-        "planet": "Ketu",
-        "sign": "Leo",
-        "degree": 0.9771,
-        "longitude": 120.97712,
-        "daily_speed": -0.052992,
-        "motion": "retrograde",
-        "confidence": "calculated_opposite_of_rahu",
-        "node_type": "mean"
-      }
-    ]
-  },
-  {
     "date": "18 November 2026",
     "post_id": "6afcf25293fa11d37df5b0c1",
     "post": "Mauksh Daily Career Horoscope\n18 November 2026\n\n♈ Aries: A partner may refuse final payment until you run extra QA and produce audit‑grade documentation, forcing cross‑team fixes and staged partial payments over weeks.\n\n♉ Taurus: Procurement might ask you to lead a vendor remediation, running acceptance tests and rewriting SLAs, which could pause milestone payments until documented fixes are signed off.\n\n♊ Gemini: An industry contact may request a compact prototype and two‑slide pitch with tight turnaround, prompting rapid iterations and a small escrowed pilot if acceptance criteria are met.\n\n♋ Cancer: A client could request a licensing pack or reconciled billing, asking you to draft contractual milestones and receipts, which may convert revenue into staged payments.\n\n♌ Leo: A collaborator might ask you to produce a branded case study or module, requiring negotiation of usage rights and staged fees that could delay publication and payment.\n\n♍ Virgo: Finance may request an itemised rate card and supporting receipts for recent invoices, prompting detailed resubmission and back‑and‑forth before held payments are released.\n\n♎ Libra: Communications might name you spokesperson or panel chair, then legal and HR could insist on indemnities and credit limits, delaying honorarium and final approval.\n\n♏ Scorpio: You may be appointed acting lead on a high‑profile delivery, facing audit‑style review and live Q&A; measurable early wins could influence promotion discussions.\n\n♐ Sagittarius: Executives may ask you to lead a short pilot or submit a compact plan, with HR setting KPIs and limits that could make the role a time‑limited test.\n\n♑ Capricorn: Executives might ask you to present compliance results to senior leaders, requiring audit‑ready metrics and follow‑up documentation that could affect promotion or bonus decisions.\n\n♒ Aquarius: A partner may ask you to act as liaison for a licensing brief, prompting multiple legal redlines and staged payments contingent on compliance approvals.\n\n♓ Pisces: A client could reopen a billing dispute asking for reconciled invoices and a confidential closeout memo, requiring finance and legal coordination before tranches are released.",
@@ -2692,6 +2602,96 @@
         "sign": "Cancer",
         "degree": 29.4404,
         "longitude": 119.440352,
+        "daily_speed": -0.052992,
+        "motion": "retrograde",
+        "confidence": "calculated_opposite_of_rahu",
+        "node_type": "mean"
+      }
+    ]
+  },
+  {
+    "date": "17 December 2026",
+    "post_id": "6b232dd95124c03760f15242",
+    "post": "Mauksh Daily Career Horoscope\n17 December 2026\n\n♈ Aries: A business partner may propose adding customer support to your joint service. Clarifying who handles evening requests could lead to a narrower, more manageable offer.\n\n♉ Taurus: Your shared workspace might ask members to fund new equipment. A short rental could test its usefulness, although limited access may make the expense harder to justify.\n\n♊ Gemini: A manager may question why your delivery estimate has slipped. Explaining the time needed for another team's input could help you agree on a revised deadline.\n\n♋ Cancer: A recruiter may request your salary expectations before an interview. Asking about the full responsibilities and benefits could help you decide whether the advertised range is suitable.\n\n♌ Leo: A customer might ask for service instructions in another language. Starting with your most-used guide could improve access while limiting translation and technical review costs.\n\n♍ Virgo: Two client contacts may send conflicting product details for a writing assignment. Asking one person to confirm the final version could prevent rework, though delivery might shift.\n\n♎ Libra: Your employer may discontinue a familiar service and ask you to help with its replacement. A discussion about new duties could reveal where training or support is needed.\n\n♏ Scorpio: A manager may redistribute customer accounts, including some that provide regular commissions. Discussing a transition period could protect existing relationships, though your earnings might fluctuate.\n\n♐ Sagittarius: A professional contact might offer you overflow assignments. Checking preparation and coordination time could help you propose a minimum fee or decide the work isn't worthwhile.\n\n♑ Capricorn: A colleague may recommend a friend for a team vacancy and request a quick decision. Applying the same criteria to every applicant could keep the process fair.\n\n♒ Aquarius: A prospective employer may ask to contact your current supervisor. Suggesting a former manager or deferring that reference could protect your privacy while discussions continue.\n\n♓ Pisces: A professional group might send enquiries for a service you rarely provide. Clarifying your specialism could improve future referrals, even if fewer enquiries come through.",
+    "transits": [
+      {
+        "planet": "Sun",
+        "sign": "Sagittarius",
+        "degree": 1.0845,
+        "longitude": 241.084544,
+        "daily_speed": 1.017509,
+        "motion": "direct",
+        "confidence": "ephemeris_calculated"
+      },
+      {
+        "planet": "Moon",
+        "sign": "Pisces",
+        "degree": 1.4686,
+        "longitude": 331.468565,
+        "daily_speed": 12.702936,
+        "motion": "direct",
+        "confidence": "ephemeris_calculated"
+      },
+      {
+        "planet": "Mars",
+        "sign": "Leo",
+        "degree": 12.8546,
+        "longitude": 132.854604,
+        "daily_speed": 0.256013,
+        "motion": "direct",
+        "confidence": "ephemeris_calculated"
+      },
+      {
+        "planet": "Mercury",
+        "sign": "Scorpio",
+        "degree": 22.5045,
+        "longitude": 232.504501,
+        "daily_speed": 1.549277,
+        "motion": "direct",
+        "confidence": "ephemeris_calculated"
+      },
+      {
+        "planet": "Jupiter",
+        "sign": "Leo",
+        "degree": 2.7588,
+        "longitude": 122.758824,
+        "daily_speed": -0.013923,
+        "motion": "retrograde",
+        "confidence": "ephemeris_calculated"
+      },
+      {
+        "planet": "Venus",
+        "sign": "Libra",
+        "degree": 15.5114,
+        "longitude": 195.511408,
+        "daily_speed": 0.852944,
+        "motion": "direct",
+        "confidence": "ephemeris_calculated"
+      },
+      {
+        "planet": "Saturn",
+        "sign": "Pisces",
+        "degree": 13.7308,
+        "longitude": 343.730802,
+        "daily_speed": 0.01147,
+        "motion": "direct",
+        "confidence": "ephemeris_calculated"
+      },
+      {
+        "planet": "Rahu",
+        "sign": "Capricorn",
+        "degree": 29.3874,
+        "longitude": 299.38736,
+        "daily_speed": -0.052992,
+        "motion": "retrograde",
+        "confidence": "ephemeris_calculated",
+        "node_type": "mean"
+      },
+      {
+        "planet": "Ketu",
+        "sign": "Cancer",
+        "degree": 29.3874,
+        "longitude": 119.38736,
         "daily_speed": -0.052992,
         "motion": "retrograde",
         "confidence": "calculated_opposite_of_rahu",
