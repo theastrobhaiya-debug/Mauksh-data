@@ -1,5 +1,4 @@
-Same exact Markdown-linkified URL issue as before—your scripts/linkedin_horoscope.py still has [https://api.github.com/repos/](https://api.github.com/repos/) (or an older copy without the fix) inside github_file_url(), so requests.get() fails with InvalidSchema.
-Here is the complete, fixed scripts/linkedin_horoscope.py with URLs assembled via concatenation (so they can't get corrupted by linkifiers) plus the career-only + anti-repetition logic.
+
 import base64
 import json
 import os
