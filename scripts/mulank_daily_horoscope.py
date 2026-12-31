@@ -26,6 +26,10 @@ HISTORY_PATH = os.getenv(
     "MULANK_HISTORY_PATH",
     "/tmp/mauksh_mulank_history.json",
 )
+PICRD_UPLOAD_URL = os.getenv(
+    "PICRD_UPLOAD_URL",
+    "https://picrd.com/api/upload",
+)
 
 # Mauksh editorial palette: deep earthy brown, golden-amber, warm orange, ivory
 BG_DARK = (34, 20, 6)
@@ -651,13 +655,23 @@ def get_channel_id(access_token, service, platform_name):
     return matching[0]["id"]
 
 
+def sanitize_upload_url(raw_url):
+    cleaned = str(raw_url or "").strip()
+    match = re.search(r"https?://[^\s\]\)]+", cleaned)
+    url = match.group(0) if match else cleaned
+    if not url.startswith("https://"):
+        raise RuntimeError(f"Invalid Picrd upload URL: {raw_url!r}")
+    return url
+
+
 def upload_to_picrd(image_path):
     api_key = os.environ.get("PIC")
     if not api_key:
         raise RuntimeError("PIC secret is missing.")
+    upload_url = sanitize_upload_url(PICRD_UPLOAD_URL)
     with open(image_path, "rb") as file:
         response = requests.post(
-            "[https://picrd.com/api/upload](https://picrd.com/api/upload)",
+            upload_url,
             headers={"Authorization": f"Bearer {api_key}"},
             files={"file": ("mauksh_daily_mulank.jpg", file, "image/jpeg")},
             data={"ttl": "24h"},
@@ -770,7 +784,7 @@ def main():
         "#Mauksh #Mulank #Numerology #DailyNumerology"
     )
     fb_cap = (
-        f"MAUKSH DAILY MULANK ENERGY | {DATE_TEXT}\n\n"
+        f"MAUKSH DAILY ENERGY | {DATE_TEXT}\n\n"
         "Check your Mulank reading for today.\n\n"
         "#Mauksh #Mulank #Numerology #DailyNumerology"
     )
