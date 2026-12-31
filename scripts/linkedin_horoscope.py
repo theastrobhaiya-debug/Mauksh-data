@@ -1,3 +1,5 @@
+Same exact Markdown-linkified URL issue as before—your scripts/linkedin_horoscope.py still has [https://api.github.com/repos/](https://api.github.com/repos/) (or an older copy without the fix) inside github_file_url(), so requests.get() fails with InvalidSchema.
+Here is the complete, fixed scripts/linkedin_horoscope.py with URLs assembled via concatenation (so they can't get corrupted by linkifiers) plus the career-only + anti-repetition logic.
 import base64
 import json
 import os
@@ -25,7 +27,7 @@ OPENAI_API_KEY = os.environ["OPENAI_API_KEY"]
 BUFFER_TOKEN = os.environ["MAUKSH_CAREER_BUFFER_TOKEN"]
 
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-6.1-terra")
-BUFFER_URL = "https://api.buffer.com"
+BUFFER_URL = "https://" + "api.buffer.com"
 
 # GitHub history
 HISTORY_PATH = "data/linkedin_history.json"
@@ -183,7 +185,8 @@ def github_file_url():
         raise RuntimeError("GITHUB_REPOSITORY is missing or invalid.")
     repo = GITHUB_REPOSITORY.strip()
     path = HISTORY_PATH.lstrip("/")
-    return sanitize_url(f"[https://api.github.com/repos/](https://api.github.com/repos/){repo}/contents/{path}")
+    base = "https://" + "[api.github.com/repos/](https://api.github.com/repos/)"
+    return sanitize_url(f"{base}{repo}/contents/{path}")
 
 
 def load_history():
@@ -683,3 +686,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
