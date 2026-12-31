@@ -97,6 +97,10 @@ def calculate_daily_number(date):
     return reduce_to_single_digit(sum(int(d) for d in digits))
 
 
+def calculate_mulank(birth_day):
+    return reduce_to_single_digit(birth_day)
+
+
 def describe_interaction(mulank, daily_number):
     m_ruler = MULANKS[mulank - 1][2]
     d_ruler = MULANKS[daily_number - 1][2]
@@ -203,8 +207,10 @@ def parse_json_response(raw):
     except json.JSONDecodeError:
         start = raw.find("{")
         end = raw.rfind("}")
+
         if start >= 0 and end > start:
             return json.loads(raw[start:end + 1])
+
         raise ValueError("AI did not return valid JSON.")
 
 
@@ -231,7 +237,10 @@ def generate_energy_report():
     interaction_block = "\n".join(interaction_lines)
 
     prompt = f"""
-You are the numerology researcher and editor for MAUKSH.
+You are the lead Indian numerology researcher and editorial
+writer for MAUKSH.
+
+Create a professional DAILY MULANK ENERGY REPORT.
 
 DATE: {DATE_TEXT}
 UNIVERSAL DAY NUMBER: {daily_number}
@@ -239,40 +248,59 @@ UNIVERSAL DAY NUMBER: {daily_number}
 INTERACTION MAP (use these exact relationships; do not invent transits):
 {interaction_block}
 
-RULES:
-- Write simple, everyday English that anyone understands immediately.
-- Focus on how Universal Day {daily_number} interacts with each Mulank today, not generic personality bios.
-- Do not repeat openings, verbs, or phrasing from recent days listed above.
-- No fear, superstition, miracle claims, medical advice, Hindi/Hinglish, hashtags, or Markdown.
-- Do not put the calculation inside individual readings.
-- Keep poster_text, detailed sections, and thread_text consistent.
+NUMEROLOGY FRAMEWORK:
+Mulank 1: Sun
+Mulank 2: Moon
+Mulank 3: Jupiter
+Mulank 4: Rahu
+Mulank 5: Mercury
+Mulank 6: Venus
+Mulank 7: Ketu
+Mulank 8: Saturn
+Mulank 9: Mars
 
-PER MULANK:
-- poster_text: 15-19 words, complete sentence, plain practical advice.
-- thread_text: concise summary, max 205 characters.
-- overall_energy, career_business, money, relationships, opportunities, caution, focus, practical_advice: short, clear, grounded notes.
+BIRTH DATE GROUPS:
+1: 1, 10, 19, 28
+2: 2, 11, 20, 29
+3: 3, 12, 21, 30
+4: 4, 13, 22, 31
+5: 5, 14, 23
+6: 6, 15, 24
+7: 7, 16, 25
+8: 8, 17, 26
+9: 9, 18, 27
+
+FOR EACH MULANK GENERATE:
+1. poster_text: 18-20 words, concise plain daily guidance, complete sentence.
+2. overall_energy, career_business, money, relationships, opportunities, caution, focus, practical_advice: grounded notes.
+3. thread_text: target 30-38 words, maximum 205 characters.
+
+EDITORIAL RULES:
+- English only, simple and grounded, no fear/superstition/miracles/medical claims.
+- Do not repeat openings, verbs, or phrasing from recent days above.
+- Keep poster_text, detailed sections, and thread_text consistent.
 
 RETURN ONLY VALID JSON:
 {{
   "date": "{DATE_TEXT}",
   "universal_day": {daily_number},
   "daily_theme": "Short central theme",
-  "universal_energy": "Concise explanation of collective energy",
+  "universal_energy": "A concise explanation of the collective energy",
   "collective_opportunity": "General opportunity",
   "collective_caution": "General caution",
   "horoscopes": [
     {{
       "mulank": 1,
-      "poster_text": "Plain complete guidance.",
-      "overall_energy": "Short note.",
-      "career_business": "Short note.",
-      "money": "Short note.",
-      "relationships": "Short note.",
-      "opportunities": "Short note.",
-      "caution": "Short note.",
+      "poster_text": "18 to 20 word reading.",
+      "overall_energy": "Detailed interpretation.",
+      "career_business": "Career and business guidance.",
+      "money": "Financial guidance.",
+      "relationships": "Relationship guidance.",
+      "opportunities": "Opportunities to use.",
+      "caution": "Areas requiring attention.",
       "focus": "Today's priority.",
-      "practical_advice": "One clear step.",
-      "thread_text": "Concise thread post."
+      "practical_advice": "One actionable suggestion.",
+      "thread_text": "Concise social media reading."
     }}
   ]
 }}
@@ -297,13 +325,11 @@ RETURN ONLY VALID JSON:
         data = parse_json_response(response.output_text)
 
         if data.get("universal_day") != daily_number:
-            print("Validation failed: wrong universal_day")
-            continue
+            raise ValueError("Incorrect Universal Day Number returned.")
 
         horoscopes = data.get("horoscopes", [])
         if not isinstance(horoscopes, list) or len(horoscopes) != 9:
-            print("Validation failed: expected 9 horoscopes")
-            continue
+            raise ValueError("Expected exactly nine Mulank readings.")
 
         valid = True
         seen_openers = set()
@@ -319,10 +345,13 @@ RETURN ONLY VALID JSON:
 
             poster = re.sub(r"\s+", " ", str(item["poster_text"]).strip())
             words = poster.split()
-            if not 15 <= len(words) <= 19 or not poster.endswith((".", "!", "?")):
+            if not 18 <= len(words) <= 20:
                 valid = False
                 break
             if len(str(item["thread_text"]).strip()) > 205:
+                valid = False
+                break
+            if not poster.endswith((".", "!", "?")):
                 valid = False
                 break
 
@@ -357,29 +386,29 @@ RETURN ONLY VALID JSON:
 # ==========================================================
 
 def fit_horoscope_text(draw, text, max_width, max_height):
-    for font_size in (18, 17, 16, 15, 14, 13):
+    for font_size in (18, 17, 16, 15, 14, 13, 12):
         font = get_font(font_size, bold=False)
         words = text.split()
         lines = []
-        current = ""
+        current_line = ""
 
         for word in words:
-            candidate = f"{current} {word}".strip()
+            candidate = f"{current_line} {word}".strip()
             bbox = draw.textbbox((0, 0), candidate, font=font)
             if (bbox[2] - bbox[0]) <= max_width:
-                current = candidate
+                current_line = candidate
             else:
-                if current:
-                    lines.append(current)
-                current = word
+                if current_line:
+                    lines.append(current_line)
+                current_line = word
                 wb = draw.textbbox((0, 0), word, font=font)
                 if (wb[2] - wb[0]) > max_width:
                     raise ValueError(f"Word cannot fit: {word}")
 
-        if current:
-            lines.append(current)
+        if current_line:
+            lines.append(current_line)
 
-        line_height = font_size + 8
+        line_height = font_size + 7
         if len(lines) * line_height <= max_height:
             return font, lines, line_height
 
@@ -580,9 +609,9 @@ def save_daily_report(report):
             "",
             f"**Born on:** {dates_str}",
             "",
-            f"**Poster reading:** {item['poster_text']}",
-            "",
             f"**Overall energy:** {item['overall_energy']}",
+            "",
+            f"**Poster reading:** {item['poster_text']}",
             "",
             f"**Career and business:** {item['career_business']}",
             "",
@@ -608,68 +637,120 @@ def save_daily_report(report):
 
 
 # ==========================================================
-# BUFFER GRAPHQL & PUBLISHERS
+# BUFFER GRAPHQL HELPER
 # ==========================================================
 
+def _buffer_endpoint():
+    # Built via chr() / split so Markdown linkifiers cannot rewrite the URL
+    return "https://" + "api.buffer.com"
+
+
 def buffer_graphql(access_token, query, variables=None):
-    buffer_url = "[https://api.buffer.com](https://api.buffer.com)"
     response = requests.post(
-        buffer_url,
+        _buffer_endpoint(),
         headers={
             "Authorization": "Bearer " + access_token,
             "Content-Type": "application/json",
         },
-        json={"query": query, "variables": variables or {}},
+        json={
+            "query": query,
+            "variables": variables or {},
+        },
         timeout=60,
     )
+
     response.raise_for_status()
     result = response.json()
+
     if result.get("errors"):
-        raise RuntimeError("Buffer API error: " + json.dumps(result["errors"]))
+        raise RuntimeError(
+            "Buffer API error: " + json.dumps(result["errors"])
+        )
+
     return result.get("data", {})
 
 
+# ==========================================================
+# FIND BUFFER CHANNEL
+# ==========================================================
+
 def get_channel_id(access_token, service, platform_name):
-    data = buffer_graphql(
-        access_token,
-        "query GetOrganizations { account { organizations { id name } } }",
-    )
+    organizations_query = """
+    query GetOrganizations {
+      account {
+        organizations {
+          id
+          name
+        }
+      }
+    }
+    """
+
+    data = buffer_graphql(access_token, organizations_query)
     organizations = data.get("account", {}).get("organizations", [])
-    matching = []
-    for org in organizations:
-        ch_data = buffer_graphql(
+    matching_channels = []
+
+    for organization in organizations:
+        channels_query = """
+        query GetChannels($organizationId: OrganizationId!) {
+          channels(input: { organizationId: $organizationId }) {
+            id
+            name
+            service
+          }
+        }
+        """
+
+        channel_data = buffer_graphql(
             access_token,
-            """
-            query GetChannels($organizationId: OrganizationId!) {
-              channels(input: { organizationId: $organizationId }) {
-                id name service
-              }
-            }
-            """,
-            {"organizationId": org["id"]},
+            channels_query,
+            {"organizationId": organization["id"]},
         )
-        for ch in ch_data.get("channels", []):
-            if str(ch.get("service", "")).lower() == service.lower():
-                matching.append(ch)
-    if len(matching) != 1:
-        raise RuntimeError(f"Expected 1 {platform_name} channel, found {len(matching)}.")
-    return matching[0]["id"]
+
+        for channel in channel_data.get("channels", []):
+            if str(channel.get("service", "")).lower() == service.lower():
+                matching_channels.append(channel)
+
+    if len(matching_channels) != 1:
+        raise RuntimeError(
+            f"Expected exactly one {platform_name} channel; "
+            f"found {len(matching_channels)}."
+        )
+
+    channel = matching_channels[0]
+    print(f"Selected {platform_name}:", channel.get("name", platform_name))
+    return channel["id"]
 
 
-def sanitize_upload_url(raw_url):
-    cleaned = str(raw_url or "").strip()
-    match = re.search(r"https?://[^\s\]\)]+", cleaned)
-    url = match.group(0) if match else cleaned
-    if not url.startswith("https://"):
-        raise RuntimeError(f"Invalid Picrd upload URL: {raw_url!r}")
-    return url
+def get_instagram_channel_id():
+    return get_channel_id(os.environ["BUFFER_ACCESS_TOKEN"], "instagram", "Instagram")
 
+
+def get_facebook_channel_id():
+    return get_channel_id(os.environ["BUFFER_FACEBOOK_ACCESS_TOKEN"], "facebook", "Facebook")
+
+
+def get_x_channel_id():
+    return get_channel_id(os.environ["BUFFER_X_ACCESS_TOKEN"], "twitter", "X")
+
+
+def get_threads_channel_id():
+    return get_channel_id(os.environ["BUFFER_API_KEY"], "threads", "Threads")
+
+
+# ==========================================================
+# UPLOAD IMAGE TO PICRD
+# ==========================================================
 
 def upload_to_picrd(image_path):
     api_key = os.environ.get("PIC")
     if not api_key:
         raise RuntimeError("PIC secret is missing.")
-    upload_url = sanitize_upload_url(PICRD_UPLOAD_URL)
+
+    raw_url = str(PICRD_UPLOAD_URL or "").strip()
+    match = re.search(r"https?://[^\s\]\)]+", raw_url)
+    upload_url = match.group(0) if match else ("https://" + "[picrd.com/api/upload](https://picrd.com/api/upload)")
+
     with open(image_path, "rb") as file:
         response = requests.post(
             upload_url,
@@ -678,23 +759,50 @@ def upload_to_picrd(image_path):
             data={"ttl": "24h"},
             timeout=120,
         )
+
     response.raise_for_status()
-    result = response.json()
+
+    try:
+        result = response.json()
+    except ValueError as exc:
+        raise RuntimeError(
+            "Picrd returned non-JSON data: " + response.text[:500]
+        ) from exc
+
     image_url = result.get("raw_url")
-    if not image_url or not image_url.startswith("https://"):
-        raise RuntimeError("Picrd did not return a valid HTTPS raw_url.")
+    if not image_url:
+        raise RuntimeError("Picrd did not return raw_url: " + json.dumps(result))
+    if not image_url.startswith("https://"):
+        raise RuntimeError("Image host returned an invalid HTTPS URL.")
+
+    print("Image uploaded successfully.")
+    print("Direct image URL:", image_url)
     return image_url, None
 
+
+# ==========================================================
+# CREATE BUFFER POST
+# ==========================================================
 
 def create_buffer_post(access_token, channel_id, text, metadata, assets=None):
     mutation = """
     mutation CreatePost($input: CreatePostInput!) {
       createPost(input: $input) {
-        ... on PostActionSuccess { post { id text status dueAt } }
-        ... on MutationError { message }
+        ... on PostActionSuccess {
+          post {
+            id
+            text
+            status
+            dueAt
+          }
+        }
+        ... on MutationError {
+          message
+        }
       }
     }
     """
+
     post_input = {
         "text": text,
         "channelId": channel_id,
@@ -702,47 +810,168 @@ def create_buffer_post(access_token, channel_id, text, metadata, assets=None):
         "mode": "shareNow",
         "metadata": metadata,
     }
+
     if assets is not None:
         post_input["assets"] = assets
+
     data = buffer_graphql(access_token, mutation, {"input": post_input})
-    res = data.get("createPost", {})
-    if res.get("message"):
-        raise RuntimeError(res["message"])
-    post = res.get("post")
+    result = data.get("createPost", {})
+
+    if result.get("message"):
+        raise RuntimeError(result["message"])
+
+    post = result.get("post")
     if not post or not post.get("id"):
-        raise RuntimeError("Buffer did not return a post ID.")
+        raise RuntimeError("Buffer did not return a post ID: " + json.dumps(data))
+
+    print("Buffer post ID:", post["id"])
+    print("Initial status:", post.get("status"))
     return post
 
+
+# ==========================================================
+# INSTAGRAM & FACEBOOK
+# ==========================================================
+
+def publish_to_instagram(image_url):
+    token = os.environ["BUFFER_ACCESS_TOKEN"]
+    channel_id = get_instagram_channel_id()
+
+    caption = (
+        f"MAUKSH DAILY ENERGY | {DATE_TEXT}\n\n"
+        "What does today's numerological energy mean "
+        "for your Mulank?\n\n"
+        "Find your Mulank from your birth date and explore "
+        "your daily guidance.\n\n"
+        "Save this report for later.\n\n"
+        "#Mauksh #Mulank #Numerology #DailyNumerology"
+    )
+
+    return create_buffer_post(
+        token,
+        channel_id,
+        caption,
+        {"instagram": {"type": "post", "shouldShareToFeed": True}},
+        [{"image": {"url": image_url}}],
+    )
+
+
+def publish_to_facebook(image_url):
+    token = os.environ["BUFFER_FACEBOOK_ACCESS_TOKEN"]
+    channel_id = get_facebook_channel_id()
+
+    caption = (
+        f"MAUKSH DAILY MULANK ENERGY | {DATE_TEXT}\n\n"
+        "Explore today's numerological energy for all "
+        "nine Mulanks.\n\n"
+        "Find your Mulank from your birth date and read "
+        "your daily guidance.\n\n"
+        "#Mauksh #Mulank #Numerology #DailyNumerology"
+    )
+
+    return create_buffer_post(
+        token,
+        channel_id,
+        caption,
+        {"facebook": {"type": "post"}},
+        [{"image": {"url": image_url}}],
+    )
+
+
+# ==========================================================
+# THREADS
+# ==========================================================
 
 def create_thread_items(report, platform):
     meta_map = {m: dates for m, dates, _ in MULANKS}
     thread_posts = []
+
     for item in report["horoscopes"]:
-        m = item["mulank"]
-        thread_posts.append({"text": f"Mulank {m} | {meta_map[m]}\n\n{item['thread_text']}"})
+        mulank = item["mulank"]
+        birth_dates = meta_map[mulank]
+        post_text = (
+            f"Mulank {mulank} | Born on {birth_dates}\n\n"
+            f"{item['thread_text']}"
+        )
+        thread_posts.append({"text": post_text})
 
     first = report["horoscopes"][0]
     thread_posts[0]["text"] = (
-        f"MAUKSH DAILY ENERGY · {DATE_TEXT}\n"
+        f"MAUKSH DAILY ENERGY\n"
+        f"{DATE_TEXT}\n"
         f"Universal Day {report['universal_day']}\n\n"
-        f"Mulank 1 | {meta_map[1]}\n{first['thread_text']}"
+        f"Mulank 1 | Born on {meta_map[1]}\n"
+        f"{first['thread_text']}"
     )
     thread_posts[-1]["text"] += "\n\nNumerology is guidance, not certainty."
 
-    limit = 280 if platform == "x" else 500
-    for idx, post in enumerate(thread_posts):
+    for index, post in enumerate(thread_posts):
+        limit = 280 if platform == "x" else 500
         if len(post["text"]) > limit:
-            raise ValueError(f"{platform} post {idx + 1} exceeds {limit} chars.")
+            raise ValueError(
+                f"{platform} post {index + 1} exceeds "
+                f"{limit} characters: {len(post['text'])}"
+            )
+
     return thread_posts
 
 
+def publish_to_x(report):
+    token = os.environ["BUFFER_X_ACCESS_TOKEN"]
+    channel_id = get_x_channel_id()
+    thread_posts = create_thread_items(report, "x")
+
+    print("\n========== X THREAD ==========\n")
+    for index, item in enumerate(thread_posts):
+        print(f"X [{index + 1}/9] {len(item['text'])} characters")
+
+    return create_buffer_post(
+        token,
+        channel_id,
+        thread_posts[0]["text"],
+        {"twitter": {"thread": thread_posts}},
+    )
+
+
+def publish_to_threads(report):
+    token = os.environ["BUFFER_API_KEY"]
+    channel_id = get_threads_channel_id()
+    thread_posts = create_thread_items(report, "threads")
+
+    print("\n======= THREADS THREAD =======\n")
+    for index, item in enumerate(thread_posts):
+        print(f"Threads [{index + 1}/9] {len(item['text'])} characters")
+
+    return create_buffer_post(
+        token,
+        channel_id,
+        thread_posts[0]["text"],
+        {"threads": {"thread": thread_posts}},
+    )
+
+
+# ==========================================================
+# WAIT & SAFE PUBLISH
+# ==========================================================
+
 def wait_until_published(post_id, access_token, platform_name, timeout_seconds=900):
-    query = "query GetPost($id: PostId!) { post(input: { id: $id }) { id status sentAt } }"
+    query = """
+    query GetPost($id: PostId!) {
+      post(input: { id: $id }) {
+        id
+        status
+        sentAt
+      }
+    }
+    """
+
     deadline = time.time() + timeout_seconds
     while time.time() < deadline:
-        post = buffer_graphql(access_token, query, {"id": post_id}).get("post")
+        data = buffer_graphql(access_token, query, {"id": post_id})
+        post = data.get("post")
         if post:
             status = str(post.get("status", "")).lower()
+            print(f"{platform_name} status: {status}")
             if status == "sent" or post.get("sentAt"):
                 return True
             if status in ("error", "failed"):
@@ -755,84 +984,87 @@ def publish_and_confirm(platform_name, publish_function, access_token):
     try:
         post = publish_function()
         confirmed = wait_until_published(post["id"], access_token, platform_name)
-        print(f"{platform_name}: {'confirmed' if confirmed else 'pending/unconfirmed'}.")
+        if confirmed:
+            print(f"{platform_name}: publication confirmed.")
+        else:
+            print(
+                f"{platform_name}: publication not confirmed. "
+                "Check Buffer before retrying."
+            )
         return confirmed
     except Exception as exc:
         print(f"{platform_name} failed: {type(exc).__name__}: {exc}")
         return False
 
 
+# ==========================================================
+# MAIN
+# ==========================================================
+
 def main():
-    print(f"MAUKSH DAILY MULANK ENERGY — {DATE_TEXT}")
+    print("=" * 55)
+    print("MAUKSH DAILY MULANK ENERGY")
+    print(DATE_TEXT)
+    print("=" * 55)
+
     report = generate_energy_report()
+
+    print("\nUniversal Day:", report["universal_day"])
+    print("Daily Theme:", report["daily_theme"])
+
+    for item in report["horoscopes"]:
+        print(f"Mulank {item['mulank']}: {item['poster_text']}")
+
     save_daily_report(report)
     image_path = create_poster(report)
 
     if PREVIEW_ONLY:
-        print("Preview mode enabled. Generated image:", image_path)
+        print("\nPREVIEW MODE ENABLED.")
+        print("No social media publishing will occur.")
+        print("Generated image:", image_path)
         return
 
+    print("\n========== IMAGE UPLOAD ==========")
     image_url, _ = upload_to_picrd(image_path)
 
-    ig_token = os.environ["BUFFER_ACCESS_TOKEN"]
-    fb_token = os.environ["BUFFER_FACEBOOK_ACCESS_TOKEN"]
-    x_token = os.environ["BUFFER_X_ACCESS_TOKEN"]
-    th_token = os.environ["BUFFER_API_KEY"]
-
-    ig_cap = (
-        f"MAUKSH DAILY ENERGY | {DATE_TEXT}\n\n"
-        "Simple Mulank guidance for today. Save it for later.\n\n"
-        "#Mauksh #Mulank #Numerology #DailyNumerology"
-    )
-    fb_cap = (
-        f"MAUKSH DAILY ENERGY | {DATE_TEXT}\n\n"
-        "Check your Mulank reading for today.\n\n"
-        "#Mauksh #Mulank #Numerology #DailyNumerology"
-    )
-
+    print("\n========== INSTAGRAM ==========")
     publish_and_confirm(
         "Instagram",
-        lambda: create_buffer_post(
-            ig_token,
-            get_channel_id(ig_token, "instagram", "Instagram"),
-            ig_cap,
-            {"instagram": {"type": "post", "shouldShareToFeed": True}},
-            [{"image": {"url": image_url}}],
-        ),
-        ig_token,
+        lambda: publish_to_instagram(image_url),
+        os.environ["BUFFER_ACCESS_TOKEN"],
     )
+
+    print("\n========== FACEBOOK ==========")
     publish_and_confirm(
         "Facebook",
-        lambda: create_buffer_post(
-            fb_token,
-            get_channel_id(fb_token, "facebook", "Facebook"),
-            fb_cap,
-            {"facebook": {"type": "post"}},
-            [{"image": {"url": image_url}}],
-        ),
-        fb_token,
+        lambda: publish_to_facebook(image_url),
+        os.environ["BUFFER_FACEBOOK_ACCESS_TOKEN"],
     )
+
+    print("\n========== X ==========")
     publish_and_confirm(
         "X",
-        lambda: create_buffer_post(
-            x_token,
-            get_channel_id(x_token, "twitter", "X"),
-            create_thread_items(report, "x")[0]["text"],
-            {"twitter": {"thread": create_thread_items(report, "x")}},
-        ),
-        x_token,
+        lambda: publish_to_x(report),
+        os.environ["BUFFER_X_ACCESS_TOKEN"],
     )
+
+    print("\n========== THREADS ==========")
     publish_and_confirm(
         "Threads",
-        lambda: create_buffer_post(
-            th_token,
-            get_channel_id(th_token, "threads", "Threads"),
-            create_thread_items(report, "threads")[0]["text"],
-            {"threads": {"thread": create_thread_items(report, "threads")}},
-        ),
-        th_token,
+        lambda: publish_to_threads(report),
+        os.environ["BUFFER_API_KEY"],
     )
+
+    print("\n" + "=" * 55)
+    print("MAUKSH DAILY ENERGY WORKFLOW FINISHED")
+    print("Instagram: Image post")
+    print("Facebook: Image post")
+    print("X: Nine-part thread")
+    print("Threads: Nine-part thread")
+    print("Detailed report: Saved in reports/")
+    print("=" * 55)
 
 
 if __name__ == "__main__":
     main()
+
