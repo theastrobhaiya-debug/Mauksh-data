@@ -99,6 +99,15 @@ ROLE_TRACKS = [
 # HELPERS
 # ============================================================
 
+def sanitize_url(raw_url):
+    cleaned = str(raw_url or "").strip()
+    match = re.search(r"https?://[^\s\]\)]+", cleaned)
+    url = match.group(0) if match else cleaned
+    if not url.startswith("https://"):
+        raise RuntimeError(f"Invalid HTTPS URL: {raw_url!r}")
+    return url
+
+
 def get_ordinal(number):
     suffix = "th"
     if number % 100 not in (11, 12, 13):
@@ -172,7 +181,9 @@ def github_headers():
 def github_file_url():
     if not GITHUB_REPOSITORY or "/" not in GITHUB_REPOSITORY:
         raise RuntimeError("GITHUB_REPOSITORY is missing or invalid.")
-    return f"[https://api.github.com/repos/](https://api.github.com/repos/){GITHUB_REPOSITORY}/contents/{HISTORY_PATH}"
+    repo = GITHUB_REPOSITORY.strip()
+    path = HISTORY_PATH.lstrip("/")
+    return sanitize_url(f"[https://api.github.com/repos/](https://api.github.com/repos/){repo}/contents/{path}")
 
 
 def load_history():
@@ -191,6 +202,8 @@ def load_history():
             f"GitHub history read failed: {response.status_code} {response.text[:1000]}"
         )
     result = response.json()
+    if result.get("encoding") != "base64":
+        raise RuntimeError("Unexpected GitHub history encoding.")
     content = base64.b64decode(result["content"]).decode("utf-8")
     history = json.loads(content)
     if not isinstance(history, list):
@@ -547,8 +560,9 @@ Order: {json.dumps(SIGN_NAMES)}
 # ============================================================
 
 def buffer_graphql(query, variables=None):
+    buffer_endpoint = sanitize_url(BUFFER_URL)
     response = requests.post(
-        BUFFER_URL,
+        buffer_endpoint,
         headers={
             "Authorization": f"Bearer {BUFFER_TOKEN}",
             "Content-Type": "application/json",
