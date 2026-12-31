@@ -612,8 +612,9 @@ def save_daily_report(report):
 # ==========================================================
 
 def buffer_graphql(access_token, query, variables=None):
+    buffer_url = "[https://api.buffer.com](https://api.buffer.com)"
     response = requests.post(
-        "[https://api.buffer.com](https://api.buffer.com)",
+        buffer_url,
         headers={
             "Authorization": "Bearer " + access_token,
             "Content-Type": "application/json",
