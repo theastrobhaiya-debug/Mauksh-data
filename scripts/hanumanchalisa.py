@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """hanumanchalisa.py
 
-Posts hanuman_chalisa_full.jpg immediately (shareNow) to X via Buffer GraphQL API
-using only the HANUMANJI secret and the public GitHub raw image URL.
+Posts Hanuman Chalisa image immediately (shareNow) to X via Buffer GraphQL API
+using only the HANUMANJI secret (auto-resolves org and X channel).
 """
 
 from __future__ import annotations
@@ -12,14 +12,27 @@ import os
 import sys
 import uuid
 from typing import Any
+from urllib.parse import quote
 
 import requests
 
 BUFFER_GRAPHQL_URL = "https://api.buffer.com"
-DEFAULT_IMAGE_URL = (
-    "https://raw.githubusercontent.com/theastrobhaiya-debug/Mauksh-data/main/hanuman_chalisa_full.jpg"
-)
+DEFAULT_IMAGE_PATH = "hanuman_chalisa_full.jpg"
 DEFAULT_TEXT = "श्री हनुमान चालीसा\n\nSpirituality is Personal"
+
+
+def clean_url(raw: str) -> str:
+    url = raw.strip()
+    if url.startswith("[") and "](" in url and url.endswith(")"):
+        url = url.split("](", 1)[1][:-1].strip()
+    return url
+
+
+def build_raw_github_url(image_path: str) -> str:
+    repo = os.environ.get("GITHUB_REPOSITORY", "theastrobhaiya-debug/Mauksh-data").strip()
+    ref = os.environ.get("GITHUB_REF_NAME", "main").strip() or "main"
+    encoded_path = quote(image_path.lstrip("/"), safe="/")
+    return f"https://raw.githubusercontent.com/{repo}/{ref}/{encoded_path}"
 
 
 def require_api_key() -> str:
@@ -36,7 +49,7 @@ def graphql_request(api_key: str, query: str, variables: dict[str, Any] | None =
         "Content-Type": "application/json",
     }
     response = requests.post(
-        BUFFER_GRAPHQL_URL,
+        clean_url(BUFFER_GRAPHQL_URL),
         headers=headers,
         json={"query": query, "variables": variables or {}},
         timeout=30,
@@ -120,6 +133,7 @@ def publish_now_x_post(
     channel_id: str,
     image_url: str,
     text: str = DEFAULT_TEXT,
+    scheduling_type: str = "automatic",
 ) -> str:
     mutation = """
     mutation CreateImmediatePost($input: CreatePostInput!) {
@@ -138,10 +152,11 @@ def publish_now_x_post(
     variables = {
         "input": {
             "channelId": channel_id,
-            "text": text,
+            "text": text.strip(),
             "mode": "shareNow",
+            "schedulingType": scheduling_type,
             "assets": {
-                "images": [{"url": image_url}],
+                "image": {"url": image_url},
             },
         }
     }
@@ -157,16 +172,23 @@ def main() -> int:
     api_key = require_api_key()
     org_id, channel_id = resolve_org_and_channel(api_key)
 
-    image_url = os.environ.get("IMAGE_URL", DEFAULT_IMAGE_URL).strip()
+    explicit_url = clean_url(os.environ.get("IMAGE_URL", ""))
+    image_path = os.environ.get("IMAGE_PATH", DEFAULT_IMAGE_PATH).strip() or DEFAULT_IMAGE_PATH
+    image_url = explicit_url or build_raw_github_url(image_path)
     caption = os.environ.get("POST_TEXT", DEFAULT_TEXT)
+    scheduling_type = os.environ.get("SCHEDULING_TYPE", "automatic").strip() or "automatic"
 
     post_id = publish_now_x_post(
         api_key=api_key,
         channel_id=channel_id,
         image_url=image_url,
         text=caption,
+        scheduling_type=scheduling_type,
     )
-    print(f"Published Hanuman Chalisa X post via Buffer: post_id={post_id} org_id={org_id} channel_id={channel_id}")
+    print(
+        f"Published Hanuman Chalisa X post via Buffer: "
+        f"post_id={post_id} org_id={org_id} channel_id={channel_id} image_url={image_url}"
+    )
     return 0
 
 
