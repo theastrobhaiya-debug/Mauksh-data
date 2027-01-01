@@ -33,7 +33,7 @@ jobs:
       - name: Run hanumanchalisa.py
         env:
           HANUMANJI: ${{ secrets.HANUMANJI }}
-          IMAGE_PATH: hanuman_chalisa_full.jpg
+          IMAGE_PATH: hanuman_chalisa_full.jpg.PNG
           POST_TEXT: |
             श्री हनुमान चालीसा
 
