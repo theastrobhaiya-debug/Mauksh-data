@@ -1,0 +1,16 @@
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run without uploading or scheduling on Buffer"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+      due_at_iso:
+        description: "Optional ISO-8601 override (e.g. 2027-01-02T09:00:00+05:30)"
+        required: false
+        default: ""
+        type: string
