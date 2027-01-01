@@ -2,7 +2,7 @@
 """hanumanchalisa.py
 
 Daily 9:00 AM IST X publisher via Buffer GraphQL API for the full Hanuman Chalisa image.
-Reads the Buffer API key from HANUMANJI first, with BUFFER_API_KEY as fallback.
+Uses only HANUMANJI (GitHub secret) and auto-resolves organization ID and X channel ID.
 """
 
 from __future__ import annotations
@@ -26,7 +26,6 @@ DEFAULT_TEXT = "श्री हनुमान चालीसा\n\nSpirituali
 
 
 def clean_url(raw: str) -> str:
-    """Guard against accidental markdown link wrapping or whitespace."""
     url = raw.strip()
     if url.startswith("[") and "](" in url and url.endswith(")"):
         url = url.split("](", 1)[1][:-1].strip()
@@ -38,14 +37,7 @@ def require_api_key() -> str:
         value = os.environ.get(name, "").strip()
         if value:
             return value
-    raise RuntimeError("Missing required environment variable: HANUMANJI (or BUFFER_API_KEY)")
-
-
-def require_env(name: str) -> str:
-    value = os.environ.get(name, "").strip()
-    if not value:
-        raise RuntimeError(f"Missing required environment variable: {name}")
-    return value
+    raise RuntimeError("Missing required environment variable: HANUMANJI")
 
 
 def next_9am_ist_iso(now_ist: datetime | None = None) -> str:
@@ -56,7 +48,7 @@ def next_9am_ist_iso(now_ist: datetime | None = None) -> str:
     return target.isoformat()
 
 
-def graphql_request(api_key: str, query: str, variables: dict[str, Any]) -> dict[str, Any]:
+def graphql_request(api_key: str, query: str, variables: dict[str, Any] | None = None) -> dict[str, Any]:
     endpoint = clean_url(BUFFER_GRAPHQL_URL)
     headers = {
         "Authorization": f"Bearer {api_key}",
@@ -65,7 +57,7 @@ def graphql_request(api_key: str, query: str, variables: dict[str, Any]) -> dict
     response = requests.post(
         endpoint,
         headers=headers,
-        json={"query": query, "variables": variables},
+        json={"query": query, "variables": variables or {}},
         timeout=30,
     )
     response.raise_for_status()
@@ -75,8 +67,81 @@ def graphql_request(api_key: str, query: str, variables: dict[str, Any]) -> dict
     return payload.get("data", {})
 
 
+def resolve_org_and_channel(api_key: str) -> tuple[str, str]:
+    explicit_org = os.environ.get("BUFFER_ORG_ID", "").strip()
+    explicit_ch = os.environ.get("BUFFER_X_CHANNEL_ID", "").strip()
+    if explicit_org and explicit_ch:
+        return explicit_org, explicit_ch
+
+    orgs_data = graphql_request(
+        api_key,
+        """
+        query GetOrgs {
+          account {
+            organizations {
+              id
+              name
+            }
+          }
+        }
+        """,
+    )
+    orgs = ((orgs_data.get("account") or {}).get("organizations")) or []
+    if not orgs:
+        raise RuntimeError("No Buffer organizations found for HANUMANJI token.")
+
+    org_id = explicit_org or str(orgs[0]["id"])
+    if explicit_ch:
+        return org_id, explicit_ch
+
+    channels: list[dict[str, Any]] = []
+    try:
+        ch_data = graphql_request(
+            api_key,
+            """
+            query GetChannels($input: ChannelsInput!) {
+              channels(input: $input) {
+                id
+                service
+              }
+            }
+            """,
+            {"input": {"organizationId": org_id}},
+        )
+        channels = ch_data.get("channels") or []
+    except Exception:
+        fallback = graphql_request(
+            api_key,
+            """
+            query GetOrgChannels {
+              account {
+                organizations {
+                  id
+                  channels {
+                    id
+                    service
+                  }
+                }
+              }
+            }
+            """,
+        )
+        for org in ((fallback.get("account") or {}).get("organizations")) or []:
+            if str(org.get("id")) == org_id:
+                channels = org.get("channels") or []
+                break
+
+    for ch in channels:
+        if str(ch.get("service", "")).lower() in {"twitter", "x"}:
+            return org_id, str(ch["id"])
+
+    if len(channels) == 1 and channels[0].get("id"):
+        return org_id, str(channels[0]["id"])
+
+    raise RuntimeError("Could not auto-resolve X channel ID from Buffer API.")
+
+
 def upload_image_tus(api_key: str, org_id: str, image_path: Path) -> str:
-    """Upload a local image via TUS and return the Buffer asset ID."""
     if not image_path.exists():
         raise FileNotFoundError(f"Image not found: {image_path}")
 
@@ -129,7 +194,6 @@ def upload_image_tus(api_key: str, org_id: str, image_path: Path) -> str:
 
 
 def upload_image_by_url(api_key: str, org_id: str, image_url: str) -> str:
-    """Upload an image via Buffer's URL upload endpoint and return asset ID."""
     endpoint = clean_url(BUFFER_UPLOAD_URL_ENDPOINT)
     headers = {
         "Authorization": f"Bearer {api_key}",
@@ -191,14 +255,12 @@ def create_scheduled_x_post(
 
 def main() -> int:
     api_key = require_api_key()
-    org_id = require_env("BUFFER_ORG_ID")
-    channel_id = require_env("BUFFER_X_CHANNEL_ID")
+    org_id, channel_id = resolve_org_and_channel(api_key)
 
     image_path = Path(os.environ.get("IMAGE_PATH", "hanuman_chalisa_full.jpg"))
     image_url = os.environ.get("IMAGE_URL", "").strip()
     caption = os.environ.get("POST_TEXT", DEFAULT_TEXT)
     dry_run = os.environ.get("DRY_RUN", "").strip().lower() in {"1", "true", "yes"}
-
     due_at_iso = os.environ.get("DUE_AT_ISO", "").strip() or next_9am_ist_iso()
 
     if dry_run:
@@ -206,8 +268,8 @@ def main() -> int:
             json.dumps(
                 {
                     "dry_run": True,
-                    "channel_id": channel_id,
                     "org_id": org_id,
+                    "channel_id": channel_id,
                     "image_path": str(image_path),
                     "image_url": clean_url(image_url) if image_url else None,
                     "due_at_iso": due_at_iso,
@@ -231,7 +293,10 @@ def main() -> int:
         due_at_iso=due_at_iso,
         text=caption,
     )
-    print(f"Scheduled Hanuman Chalisa X post via Buffer: post_id={post_id} asset_id={asset_id} due_at={due_at_iso}")
+    print(
+        f"Scheduled Hanuman Chalisa X post via Buffer: "
+        f"post_id={post_id} org_id={org_id} channel_id={channel_id} asset_id={asset_id} due_at={due_at_iso}"
+    )
     return 0
 
 
