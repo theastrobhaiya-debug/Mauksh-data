@@ -18,7 +18,7 @@ import requests
 
 BUFFER_GRAPHQL_URL = "https://api.buffer.com"
 DEFAULT_IMAGE_PATH = "hanuman_chalisa_full.jpg"
-DEFAULT_TEXT = "श्री हनुमान चालीसा\n\nSpirituality is Personal"
+DEFAULT_TEXT = "श्री हनुमान चालीसा"
 
 
 def clean_url(raw: str) -> str:
