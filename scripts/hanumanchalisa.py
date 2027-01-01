@@ -22,7 +22,7 @@ BUFFER_UPLOAD_URL_ENDPOINT = "https://uploads.buffer.com/uploads/url"
 BUFFER_TUS_ENDPOINT = "https://uploads.buffer.com/files"
 IST = timezone(timedelta(hours=5, minutes=30))
 
-DEFAULT_TEXT = "श्री हनुमान चालीसा\n\nSpirituality is Personal"
+DEFAULT_TEXT = "श्री हनुमान चालीसा\n\n"
 
 
 def clean_url(raw: str) -> str:
@@ -257,7 +257,7 @@ def main() -> int:
     api_key = require_api_key()
     org_id, channel_id = resolve_org_and_channel(api_key)
 
-    image_path = Path(os.environ.get("IMAGE_PATH", "hanuman_chalisa_full.jpg"))
+    image_path = Path(os.environ.get("IMAGE_PATH", "hanuman_chalisa_full.jpg.PNG"))
     image_url = os.environ.get("IMAGE_URL", "").strip()
     caption = os.environ.get("POST_TEXT", DEFAULT_TEXT)
     dry_run = os.environ.get("DRY_RUN", "").strip().lower() in {"1", "true", "yes"}
