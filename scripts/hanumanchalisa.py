@@ -1,28 +1,25 @@
 #!/usr/bin/env python3
 """hanumanchalisa.py
 
-Daily 9:00 AM IST X publisher via Buffer GraphQL API for the full Hanuman Chalisa image.
-Uses only HANUMANJI (GitHub secret) and auto-resolves organization ID and X channel ID.
+Posts hanuman_chalisa_full.jpg immediately (no scheduling / no dueAt) to X
+via Buffer GraphQL API using only the HANUMANJI secret (auto-resolves org
+and X channel).
 """
 
 from __future__ import annotations
 
 import json
+import mimetypes
 import os
 import sys
 import uuid
-from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 import requests
 
 BUFFER_GRAPHQL_URL = "https://api.buffer.com"
-BUFFER_UPLOAD_URL_ENDPOINT = "https://uploads.buffer.com/uploads/url"
-BUFFER_TUS_ENDPOINT = "https://uploads.buffer.com/files"
-IST = timezone(timedelta(hours=5, minutes=30))
-
-DEFAULT_TEXT = "श्री हनुमान चालीसा\n\n"
+DEFAULT_TEXT = "श्री हनुमान चालीसा\n\nSpirituality is Personal"
 
 
 def clean_url(raw: str) -> str:
@@ -40,22 +37,13 @@ def require_api_key() -> str:
     raise RuntimeError("Missing required environment variable: HANUMANJI")
 
 
-def next_9am_ist_iso(now_ist: datetime | None = None) -> str:
-    current = now_ist or datetime.now(IST)
-    target = current.replace(hour=9, minute=0, second=0, microsecond=0)
-    if target <= current:
-        target += timedelta(days=1)
-    return target.isoformat()
-
-
 def graphql_request(api_key: str, query: str, variables: dict[str, Any] | None = None) -> dict[str, Any]:
-    endpoint = clean_url(BUFFER_GRAPHQL_URL)
     headers = {
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
     }
     response = requests.post(
-        endpoint,
+        clean_url(BUFFER_GRAPHQL_URL),
         headers=headers,
         json={"query": query, "variables": variables or {}},
         timeout=30,
@@ -68,11 +56,6 @@ def graphql_request(api_key: str, query: str, variables: dict[str, Any] | None =
 
 
 def resolve_org_and_channel(api_key: str) -> tuple[str, str]:
-    explicit_org = os.environ.get("BUFFER_ORG_ID", "").strip()
-    explicit_ch = os.environ.get("BUFFER_X_CHANNEL_ID", "").strip()
-    if explicit_org and explicit_ch:
-        return explicit_org, explicit_ch
-
     orgs_data = graphql_request(
         api_key,
         """
@@ -90,11 +73,9 @@ def resolve_org_and_channel(api_key: str) -> tuple[str, str]:
     if not orgs:
         raise RuntimeError("No Buffer organizations found for HANUMANJI token.")
 
-    org_id = explicit_org or str(orgs[0]["id"])
-    if explicit_ch:
-        return org_id, explicit_ch
-
+    org_id = str(orgs[0]["id"])
     channels: list[dict[str, Any]] = []
+
     try:
         ch_data = graphql_request(
             api_key,
@@ -141,91 +122,61 @@ def resolve_org_and_channel(api_key: str) -> tuple[str, str]:
     raise RuntimeError("Could not auto-resolve X channel ID from Buffer API.")
 
 
-def upload_image_tus(api_key: str, org_id: str, image_path: Path) -> str:
+def upload_image_via_graphql(api_key: str, org_id: str, image_path: Path) -> str:
     if not image_path.exists():
         raise FileNotFoundError(f"Image not found: {image_path}")
 
-    data = image_path.read_bytes()
-    endpoint = clean_url(BUFFER_TUS_ENDPOINT)
-    headers = {
-        "Authorization": f"Bearer {api_key}",
-        "Tus-Resumable": "1.0.0",
-        "Upload-Length": str(len(data)),
-        "Upload-Metadata": f"filename {image_path.name},organizationId {org_id}",
-        "Content-Type": "application/offset+octet-stream",
-    }
+    mime_type = mimetypes.guess_type(image_path.name)[0] or "image/jpeg"
+    file_bytes = image_path.read_bytes()
 
-    create_resp = requests.post(endpoint, headers=headers, timeout=60)
-    if create_resp.status_code in (404, 405):
-        create_resp = requests.post(endpoint, headers=headers, data=data, timeout=120)
-        create_resp.raise_for_status()
-        body = create_resp.json() if create_resp.text.strip() else {}
-        asset_id = body.get("id") or body.get("data", {}).get("id")
-        if asset_id:
-            return str(asset_id)
-        raise RuntimeError(f"Unexpected upload response: {body}")
-
-    create_resp.raise_for_status()
-    upload_location = clean_url(create_resp.headers.get("Location", ""))
-    if upload_location:
-        patch_headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Tus-Resumable": "1.0.0",
-            "Upload-Offset": "0",
-            "Content-Type": "application/offset+octet-stream",
+    data = graphql_request(
+        api_key,
+        """
+        mutation CreateUpload($input: CreateUploadInput!) {
+          createUpload(input: $input) {
+            id
+            uploadUrl
+          }
         }
-        patch_resp = requests.patch(upload_location, headers=patch_headers, data=data, timeout=120)
-        patch_resp.raise_for_status()
-
-    try:
-        body = create_resp.json()
-    except ValueError:
-        body = {}
-
-    asset_id = (
-        body.get("id")
-        or body.get("data", {}).get("id")
-        or create_resp.headers.get("Upload-Id")
-        or (upload_location.rstrip("/").split("/")[-1] if upload_location else "")
+        """,
+        {
+            "input": {
+                "organizationId": org_id,
+                "name": image_path.name,
+                "mimeType": mime_type,
+                "size": len(file_bytes),
+            }
+        },
     )
-    if not asset_id:
-        raise RuntimeError(f"Could not determine Buffer asset ID from upload response: {body}")
-    return str(asset_id)
+    upload = data.get("createUpload") or {}
+    upload_url = clean_url(str(upload.get("uploadUrl") or ""))
+    asset_id = str(upload.get("id") or "")
+
+    if not upload_url or not asset_id:
+        raise RuntimeError(f"Buffer createUpload did not return uploadUrl/id: {data}")
+
+    put_resp = requests.put(
+        upload_url,
+        headers={"Content-Type": mime_type},
+        data=file_bytes,
+        timeout=120,
+    )
+    put_resp.raise_for_status()
+    return asset_id
 
 
-def upload_image_by_url(api_key: str, org_id: str, image_url: str) -> str:
-    endpoint = clean_url(BUFFER_UPLOAD_URL_ENDPOINT)
-    headers = {
-        "Authorization": f"Bearer {api_key}",
-        "Content-Type": "application/json",
-    }
-    payload = {
-        "url": clean_url(image_url),
-        "metadata": {"organizationId": org_id},
-    }
-    resp = requests.post(endpoint, headers=headers, json=payload, timeout=60)
-    resp.raise_for_status()
-    body = resp.json()
-    asset_id = body.get("id") or body.get("data", {}).get("id")
-    if not asset_id:
-        raise RuntimeError(f"Unexpected URL upload response: {body}")
-    return str(asset_id)
-
-
-def create_scheduled_x_post(
+def publish_now_x_post(
     api_key: str,
     channel_id: str,
     asset_id: str,
-    due_at_iso: str,
     text: str = DEFAULT_TEXT,
 ) -> str:
     mutation = """
-    mutation CreateScheduledPost($input: CreatePostInput!) {
+    mutation CreateImmediatePost($input: CreatePostInput!) {
       createPost(input: $input) {
         ... on PostActionSuccess {
           post {
             id
-            dueAt
           }
         }
         ... on MutationError {
@@ -238,8 +189,7 @@ def create_scheduled_x_post(
         "input": {
             "channelId": channel_id,
             "text": text,
-            "schedulingType": "customScheduled",
-            "dueAt": due_at_iso,
+            "mode": "shareNow",
             "assets": {
                 "images": [{"id": asset_id}],
             },
@@ -257,22 +207,19 @@ def main() -> int:
     api_key = require_api_key()
     org_id, channel_id = resolve_org_and_channel(api_key)
 
-    image_path = Path(os.environ.get("IMAGE_PATH", "hanuman_chalisa_full.jpg.PNG"))
-    image_url = os.environ.get("IMAGE_URL", "").strip()
+    image_path = Path(os.environ.get("IMAGE_PATH", "hanuman_chalisa_full.jpg"))
     caption = os.environ.get("POST_TEXT", DEFAULT_TEXT)
     dry_run = os.environ.get("DRY_RUN", "").strip().lower() in {"1", "true", "yes"}
-    due_at_iso = os.environ.get("DUE_AT_ISO", "").strip() or next_9am_ist_iso()
 
     if dry_run:
         print(
             json.dumps(
                 {
                     "dry_run": True,
+                    "mode": "shareNow",
                     "org_id": org_id,
                     "channel_id": channel_id,
                     "image_path": str(image_path),
-                    "image_url": clean_url(image_url) if image_url else None,
-                    "due_at_iso": due_at_iso,
                     "text": caption,
                 },
                 ensure_ascii=False,
@@ -281,22 +228,14 @@ def main() -> int:
         )
         return 0
 
-    if image_url:
-        asset_id = upload_image_by_url(api_key, org_id, image_url)
-    else:
-        asset_id = upload_image_tus(api_key, org_id, image_path)
-
-    post_id = create_scheduled_x_post(
+    asset_id = upload_image_via_graphql(api_key, org_id, image_path)
+    post_id = publish_now_x_post(
         api_key=api_key,
         channel_id=channel_id,
         asset_id=asset_id,
-        due_at_iso=due_at_iso,
         text=caption,
     )
-    print(
-        f"Scheduled Hanuman Chalisa X post via Buffer: "
-        f"post_id={post_id} org_id={org_id} channel_id={channel_id} asset_id={asset_id} due_at={due_at_iso}"
-    )
+    print(f"Published Hanuman Chalisa X post via Buffer: post_id={post_id} org_id={org_id} channel_id={channel_id} asset_id={asset_id}")
     return 0
 
 
