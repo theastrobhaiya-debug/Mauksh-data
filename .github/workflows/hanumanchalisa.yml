@@ -1,3 +1,35 @@
+name: Daily Hanuman Chalisa on X via Buffer
+
+on:
+  workflow_dispatch:
+    inputs:
+      due_at_iso:
+        description: "Optional ISO-8601 time (e.g. 2027-01-02T09:00:00+05:30); blank = next 9 AM IST"
+        required: false
+        default: ""
+        type: string
+  repository_dispatch:
+    types: [run-hanumanchalisa]
+
+permissions:
+  contents: read
+
+jobs:
+  publish-hanuman-chalisa:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install --upgrade pip && pip install requests
+
       - name: Run hanumanchalisa.py
         env:
           HANUMANJI: ${{ secrets.HANUMANJI }}
@@ -7,5 +39,5 @@
 
             Spirituality is Personal
           DRY_RUN: "false"
-          DUE_AT_ISO: ""
+          DUE_AT_ISO: ${{ inputs.due_at_iso || github.event.client_payload.due_at_iso || '' }}
         run: python scripts/hanumanchalisa.py
