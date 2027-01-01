@@ -1,32 +1,25 @@
 #!/usr/bin/env python3
 """hanumanchalisa.py
 
-Posts hanuman_chalisa_full.jpg immediately (no scheduling / no dueAt) to X
-via Buffer GraphQL API using only the HANUMANJI secret (auto-resolves org
-and X channel).
+Posts hanuman_chalisa_full.jpg immediately (shareNow) to X via Buffer GraphQL API
+using only the HANUMANJI secret and the public GitHub raw image URL.
 """
 
 from __future__ import annotations
 
 import json
-import mimetypes
 import os
 import sys
 import uuid
-from pathlib import Path
 from typing import Any
 
 import requests
 
 BUFFER_GRAPHQL_URL = "https://api.buffer.com"
+DEFAULT_IMAGE_URL = (
+    "https://raw.githubusercontent.com/theastrobhaiya-debug/Mauksh-data/main/hanuman_chalisa_full.jpg"
+)
 DEFAULT_TEXT = "श्री हनुमान चालीसा\n\nSpirituality is Personal"
-
-
-def clean_url(raw: str) -> str:
-    url = raw.strip()
-    if url.startswith("[") and "](" in url and url.endswith(")"):
-        url = url.split("](", 1)[1][:-1].strip()
-    return url
 
 
 def require_api_key() -> str:
@@ -43,7 +36,7 @@ def graphql_request(api_key: str, query: str, variables: dict[str, Any] | None =
         "Content-Type": "application/json",
     }
     response = requests.post(
-        clean_url(BUFFER_GRAPHQL_URL),
+        BUFFER_GRAPHQL_URL,
         headers=headers,
         json={"query": query, "variables": variables or {}},
         timeout=30,
@@ -122,53 +115,10 @@ def resolve_org_and_channel(api_key: str) -> tuple[str, str]:
     raise RuntimeError("Could not auto-resolve X channel ID from Buffer API.")
 
 
-def upload_image_via_graphql(api_key: str, org_id: str, image_path: Path) -> str:
-    if not image_path.exists():
-        raise FileNotFoundError(f"Image not found: {image_path}")
-
-    mime_type = mimetypes.guess_type(image_path.name)[0] or "image/jpeg"
-    file_bytes = image_path.read_bytes()
-
-    data = graphql_request(
-        api_key,
-        """
-        mutation CreateUpload($input: CreateUploadInput!) {
-          createUpload(input: $input) {
-            id
-            uploadUrl
-          }
-        }
-        """,
-        {
-            "input": {
-                "organizationId": org_id,
-                "name": image_path.name,
-                "mimeType": mime_type,
-                "size": len(file_bytes),
-            }
-        },
-    )
-    upload = data.get("createUpload") or {}
-    upload_url = clean_url(str(upload.get("uploadUrl") or ""))
-    asset_id = str(upload.get("id") or "")
-
-    if not upload_url or not asset_id:
-        raise RuntimeError(f"Buffer createUpload did not return uploadUrl/id: {data}")
-
-    put_resp = requests.put(
-        upload_url,
-        headers={"Content-Type": mime_type},
-        data=file_bytes,
-        timeout=120,
-    )
-    put_resp.raise_for_status()
-    return asset_id
-
-
 def publish_now_x_post(
     api_key: str,
     channel_id: str,
-    asset_id: str,
+    image_url: str,
     text: str = DEFAULT_TEXT,
 ) -> str:
     mutation = """
@@ -191,7 +141,7 @@ def publish_now_x_post(
             "text": text,
             "mode": "shareNow",
             "assets": {
-                "images": [{"id": asset_id}],
+                "images": [{"url": image_url}],
             },
         }
     }
@@ -207,35 +157,16 @@ def main() -> int:
     api_key = require_api_key()
     org_id, channel_id = resolve_org_and_channel(api_key)
 
-    image_path = Path(os.environ.get("IMAGE_PATH", "hanuman_chalisa_full.jpg"))
+    image_url = os.environ.get("IMAGE_URL", DEFAULT_IMAGE_URL).strip()
     caption = os.environ.get("POST_TEXT", DEFAULT_TEXT)
-    dry_run = os.environ.get("DRY_RUN", "").strip().lower() in {"1", "true", "yes"}
 
-    if dry_run:
-        print(
-            json.dumps(
-                {
-                    "dry_run": True,
-                    "mode": "shareNow",
-                    "org_id": org_id,
-                    "channel_id": channel_id,
-                    "image_path": str(image_path),
-                    "text": caption,
-                },
-                ensure_ascii=False,
-                indent=2,
-            )
-        )
-        return 0
-
-    asset_id = upload_image_via_graphql(api_key, org_id, image_path)
     post_id = publish_now_x_post(
         api_key=api_key,
         channel_id=channel_id,
-        asset_id=asset_id,
+        image_url=image_url,
         text=caption,
     )
-    print(f"Published Hanuman Chalisa X post via Buffer: post_id={post_id} org_id={org_id} channel_id={channel_id} asset_id={asset_id}")
+    print(f"Published Hanuman Chalisa X post via Buffer: post_id={post_id} org_id={org_id} channel_id={channel_id}")
     return 0
 
 
