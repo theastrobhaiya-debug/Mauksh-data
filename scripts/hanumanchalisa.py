@@ -2,9 +2,7 @@
 """hanumanchalisa.py
 
 Daily 9:00 AM IST X publisher via Buffer GraphQL API for the full Hanuman Chalisa image.
-Supports both:
-  1. Direct Buffer GraphQL upload/scheduling (uses `uploads.buffer.com` / TUS or URL upload).
-  2. Optional fallback via a pre-uploaded image URL if you host the image externally.
+Reads the Buffer API key from HANUMANJI first, with BUFFER_API_KEY as fallback.
 """
 
 from __future__ import annotations
@@ -33,6 +31,14 @@ def clean_url(raw: str) -> str:
     if url.startswith("[") and "](" in url and url.endswith(")"):
         url = url.split("](", 1)[1][:-1].strip()
     return url
+
+
+def require_api_key() -> str:
+    for name in ("HANUMANJI", "BUFFER_API_KEY"):
+        value = os.environ.get(name, "").strip()
+        if value:
+            return value
+    raise RuntimeError("Missing required environment variable: HANUMANJI (or BUFFER_API_KEY)")
 
 
 def require_env(name: str) -> str:
@@ -84,10 +90,8 @@ def upload_image_tus(api_key: str, org_id: str, image_path: Path) -> str:
         "Content-Type": "application/offset+octet-stream",
     }
 
-    # Create upload slot
     create_resp = requests.post(endpoint, headers=headers, timeout=60)
     if create_resp.status_code in (404, 405):
-        # Fallback to single-shot binary POST if TUS creation uses direct upload
         create_resp = requests.post(endpoint, headers=headers, data=data, timeout=120)
         create_resp.raise_for_status()
         body = create_resp.json() if create_resp.text.strip() else {}
@@ -186,11 +190,11 @@ def create_scheduled_x_post(
 
 
 def main() -> int:
-    api_key = require_env("BUFFER_API_KEY")
+    api_key = require_api_key()
     org_id = require_env("BUFFER_ORG_ID")
     channel_id = require_env("BUFFER_X_CHANNEL_ID")
 
-    image_path = Path(os.environ.get("IMAGE_PATH", "assets/hanuman_chalisa_full.jpg"))
+    image_path = Path(os.environ.get("IMAGE_PATH", "hanuman_chalisa_full.jpg"))
     image_url = os.environ.get("IMAGE_URL", "").strip()
     caption = os.environ.get("POST_TEXT", DEFAULT_TEXT)
     dry_run = os.environ.get("DRY_RUN", "").strip().lower() in {"1", "true", "yes"}
